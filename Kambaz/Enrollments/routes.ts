@@ -1,9 +1,15 @@
+// FILE: Kambaz/Enrollments/routes.ts
+// PURPOSE: HTTP layer for enrolling and unenrolling, and for listing a course's people.
+// WHO CALLS IT: index.ts registers these routes with EnrollmentRoutes(app).
+// DATA FLOW: React -> courses/client.ts -> THESE ROUTES -> Enrollments/dao.ts -> model.ts -> MongoDB
 import EnrollmentsDao from "./dao";
 
-export default function EnrollmentRoutes(app, db) {
-  const dao = EnrollmentsDao(db);
+export default function EnrollmentRoutes(app) {
+  const dao = EnrollmentsDao();
 
-  // resolve "current" to the signed-in user's id
+  // Helper: turns the :userId URL segment into a real id.
+  // "current" means the signed-in user. If nobody is signed in we answer 401
+  // and return null so the caller stops (instead of crashing on undefined._id).
   const resolveUserId = (req, res) => {
     let { userId } = req.params;
     if (userId === "current") {
@@ -17,23 +23,31 @@ export default function EnrollmentRoutes(app, db) {
     return userId;
   };
 
-  const findAllEnrollments = (req, res) => {
-    res.json(dao.findAllEnrollments());
+  // GET /api/enrollments. Every enrollment (handy for debugging).
+  const findAllEnrollments = async (req, res) => {
+    res.json(await dao.findAllEnrollments());
   };
-  const enrollUserInCourse = (req, res) => {
+
+  // POST /api/users/:userId/courses/:courseId. Enrolls; enrolling twice is harmless
+  // because the DAO returns the existing enrollment instead of inserting again.
+  const enrollUserInCourse = async (req, res) => {
     const userId = resolveUserId(req, res);
     if (!userId) return;
-    dao.enrollUserInCourse(userId, req.params.courseId);
-    res.sendStatus(200);
+    const enrollment = await dao.enrollUserInCourse(userId, req.params.courseId);
+    res.json(enrollment);
   };
-  const unenrollUserFromCourse = (req, res) => {
+
+  // DELETE /api/users/:userId/courses/:courseId. Responds with { deletedCount }.
+  const unenrollUserFromCourse = async (req, res) => {
     const userId = resolveUserId(req, res);
     if (!userId) return;
-    dao.unenrollUserFromCourse(userId, req.params.courseId);
-    res.sendStatus(200);
+    const status = await dao.unenrollUserFromCourse(userId, req.params.courseId);
+    res.json(status);
   };
-  const findUsersForCourse = (req, res) => {
-    res.json(dao.findUsersForCourse(req.params.courseId));
+
+  // GET /api/courses/:courseId/users. The people enrolled in a course (for the People page).
+  const findUsersForCourse = async (req, res) => {
+    res.json(await dao.findUsersForCourse(req.params.courseId));
   };
 
   app.get("/api/enrollments", findAllEnrollments);

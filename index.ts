@@ -1,15 +1,35 @@
-import "dotenv/config";
+// FILE: index.ts
+// PURPOSE: Entry point. Connects to MongoDB, creates the one Express app, adds
+//          middleware (CORS -> session -> JSON body parsing), then registers every route.
+// WHO RUNS IT: `npm run dev` (nodemon + tsx) locally, `npm start` on Render.
+// DATA FLOW: React -> client.ts -> route (registered here) -> DAO -> model -> MongoDB
+import "dotenv/config"; // loads .env into process.env before anything reads it
 import express from "express";
+import mongoose from "mongoose";
 import cors from "cors";
 import session from "express-session";
 import Hello from "./Hello";
 import Lab5 from "./Lab5/index";
-import db from "./Kambaz/Database";
 import UserRoutes from "./Kambaz/Users/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
 import AssignmentRoutes from "./Kambaz/Assignments/routes";
 import EnrollmentRoutes from "./Kambaz/Enrollments/routes";
+import Lab6 from "./Lab6/index";
+
+// Connect to MongoDB BEFORE any route can run a query.
+// On Render, DATABASE_CONNECTION_STRING holds the Atlas URL; locally we fall back to a
+// MongoDB running on this computer. The "/kambaz" at the end is the database name.
+// DEMO NOTE: if writes land in a "test" database, the Atlas string is missing "/kambaz" before the "?".
+const CONNECTION_STRING =
+  process.env.DATABASE_CONNECTION_STRING || "mongodb://127.0.0.1:27017/kambaz";
+try {
+  await mongoose.connect(CONNECTION_STRING);
+  console.log(`Connected to MongoDB database "${mongoose.connection.name}"`);
+} catch (error) {
+  // Keep the server up so /lab6/status can report mongo: false instead of the site going dark.
+  console.error("MongoDB connection failed:", error.message);
+}
 
 const app = express();
 
@@ -50,12 +70,14 @@ if (process.env.SERVER_ENV !== "development") {
 app.use(session(sessionOptions));
 app.use(express.json());
 
-UserRoutes(app, db);
-CourseRoutes(app, db);
-ModuleRoutes(app, db);
-AssignmentRoutes(app, db);
-EnrollmentRoutes(app, db);
+// Routes no longer receive a `db` argument: each DAO imports its own Mongoose model.
+UserRoutes(app);
+CourseRoutes(app);
+ModuleRoutes(app);
+AssignmentRoutes(app);
+EnrollmentRoutes(app);
 Lab5(app);
+Lab6(app);
 Hello(app);
 
 const port = process.env.PORT || 4000;

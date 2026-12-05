@@ -40,5 +40,33 @@
     "section": "S101",
     "lastActivity": "2026-11-05",
     "totalActivity": "13:23:34"
+  },
+  {
+    "_id": "456",
+    "username": "thor",
+    "password": "thor123",
+    "firstName": "Thor",
+    "lastName": "Odinson",
+    "email": "thor@asgard.com",
+    "dob": "1980-07-11",
+    "role": "STUDENT",
+    "loginId": "001234565S",
+    "section": "S101",
+    "lastActivity": "2026-11-10",
+    "totalActivity": "08:12:05"
+  },
+  {
+    "_id": "567",
+    "username": "nick_fury",
+    "password": "fury123",
+    "firstName": "Nick",
+    "lastName": "Fury",
+    "email": "nick@shield.gov",
+    "dob": "1965-12-21",
+    "role": "ADMIN",
+    "loginId": "001234566S",
+    "section": "S101",
+    "lastActivity": "2026-11-12",
+    "totalActivity": "20:45:10"
   }
 ]
